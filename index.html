@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurante UTN</title>
+    <style>
+        /* ESTILOS (CSS) - Para que se vea lindo */
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background-color: #f4f4f9; }
+        h1 { color: #333; text-align: center; }
+        
+        .formulario { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input { padding: 10px; margin: 5px; width: 200px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 10px 20px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background-color: #218838; }
+
+        ul { list-style-type: none; padding: 0; }
+        li { background: white; border-bottom: 1px solid #ddd; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        li:first-child { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        li:last-child { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; border-bottom: none; }
+        
+        .boton-borrar { background-color: #dc3545; margin-left: 10px; }
+        .boton-borrar:hover { background-color: #c82333; }
+    </style>
+</head>
+<body>
+
+    <h1>🍔 Restaurante UTN - Gestión de Pedidos</h1>
+
+    <div class="formulario">
+        <h3>Nuevo Pedido</h3>
+        <input type="number" id="mesa" placeholder="Nro Mesa (1-12)">
+        <input type="text" id="comida" placeholder="Comida (ej: Pizza)">
+        <input type="number" id="cantidad" placeholder="Cantidad">
+        <button onclick="crearPedido()">Enviar a Cocina</button>
+    </div>
+
+    <h3>Pedidos en Curso</h3>
+    <ul id="lista-pedidos">
+        <li>Cargando...</li>
+    </ul>
+
+    <script>
+        // --- JAVASCRIPT (La Lógica) ---
+        const API_URL = "http://127.0.0.1:8000";
+
+        // 1. Función para TRAER los pedidos (GET)
+        async function cargarPedidos() {
+            const respuesta = await fetch(`${API_URL}/pedidos`);
+            const pedidos = await respuesta.json();
+
+            const lista = document.getElementById("lista-pedidos");
+            lista.innerHTML = ""; // Limpiamos la lista vieja
+
+            pedidos.forEach(pedido => {
+                const item = document.createElement("li");
+                item.innerHTML = `
+                    <span>
+                        <strong>Mesa ${pedido.mesa}:</strong> ${pedido.cantidad}x ${pedido.comida}
+                    </span>
+                    <button class="boton-borrar" onclick="borrarPedido(${pedido.id})">Entregado (Borrar)</button>
+                `;
+                lista.appendChild(item);
+            });
+        }
+
+        // 2. Función para CREAR un pedido (POST)
+        async function crearPedido() {
+            const mesa = document.getElementById("mesa").value;
+            const comida = document.getElementById("comida").value;
+            const cantidad = document.getElementById("cantidad").value;
+
+            const respuesta = await fetch(`${API_URL}/pedidos`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    mesa: parseInt(mesa), 
+                    comida: comida, 
+                    cantidad: parseInt(cantidad) 
+                })
+            });
+
+            if (respuesta.ok) {
+                alert("Pedido creado!");
+                cargarPedidos(); // Recargamos la lista para ver el nuevo
+            } else {
+                alert("Error al crear (revisá los datos)");
+            }
+        }
+
+        // 3. Función para BORRAR un pedido (DELETE)
+        async function borrarPedido(id) {
+            if (confirm("¿Confirmás que el pedido ya se entregó?")) {
+                await fetch(`${API_URL}/pedidos/${id}`, { method: "DELETE" });
+                cargarPedidos(); // Recargamos la lista
+            }
+        }
+
+        // Cargar los pedidos apenas abrimos la página
+        cargarPedidos();
+    </script>
+
+</body>
+</html>
